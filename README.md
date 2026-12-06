@@ -1,6 +1,14 @@
 ```markdown
 # Karma-Based Water Allocation Simulation
 
+## Progress-report reconstruction
+
+A separate wheat-only reconstruction of the project progress report lives in
+[`report/`](report/README.md). Run it with `python -B -m report.experiment`.
+It leaves the original prototype below unchanged and documents the missing
+daily weather inputs that prevent exact reproduction of the PDF's seasonal
+tables.
+
 ## Overview
 
 This project is a **discrete-time, agent-based simulation** of irrigation water allocation for wheat cultivation in the Punjab canal commands of Pakistan. It extends the demand-based allocation framework of **Hassan et al. (2021)** by introducing a **Karma-based allocation mechanism** and comparing it against two baselines:
