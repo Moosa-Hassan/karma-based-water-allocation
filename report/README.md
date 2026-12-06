@@ -8,6 +8,11 @@ root with:
 python -B -m report.experiment
 ```
 
+## Related project documents
+
+- [Coalition interim report (PDF)](Karma_Coalition_Report.pdf)
+- [Literature review: 15 references with summaries](karma_irrigation_15_references_with_summaries.txt)
+
 By default, the command runs 18 seasonal policy/scenario combinations, checks
 water and Karma invariants, enumerates the 125 one-week bid profiles for each
 of the three continuation values, prints summaries, and writes:
@@ -89,6 +94,16 @@ values cyclically, use baseline soil limits, and scale canal supply with total
 area. Results are appended to
 `coalition_results.csv`; per-farmer raw/final cost shares and allocations are
 included in `coalition_weekly_allocations.csv`.
+
+## Exploratory analysis draft
+
+[analysis.py](analysis.py) sketches additional three-, five-, and ten-farmer
+comparisons and one-week coalition bidding analysis, with intended results in
+`results.json`. It is not yet a supported runner: it requests a
+`shapley_raw` cost method that the current simulator does not implement, and
+its package-relative import prevents running it as `python -m report.analysis`.
+Use `python -B -m report.coalition` for the supported seasonal Shapley/MCU
+results described above.
 
 ## Implemented from the report
 
