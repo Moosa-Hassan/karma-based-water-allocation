@@ -1,6 +1,7 @@
 """Focused tests for the standalone report reconstruction."""
 
 from contextlib import redirect_stdout
+import csv
 from io import StringIO
 import math
 from pathlib import Path
@@ -82,6 +83,45 @@ class ReportReconstructionTests(unittest.TestCase):
                 len(list(Path(output).glob("*.csv"))),
                 5,
             )
+            with (Path(output) / "seasonal_summary.csv").open(
+                newline="",
+                encoding="utf-8",
+            ) as file:
+                summary_columns = next(csv.reader(file))
+            self.assertIn("mean_yield_fraction", summary_columns)
+            self.assertIn("welfare_su", summary_columns)
+            self.assertIn("auction_payments_su", summary_columns)
+
+            with (Path(output) / "daily_farm_trajectories.csv").open(
+                newline="",
+                encoding="utf-8",
+            ) as file:
+                daily_columns = next(csv.reader(file))
+            self.assertIn("soil_moisture_m3_per_m3", daily_columns)
+            self.assertIn("karma_balance_credits", daily_columns)
+
+            with (Path(output) / "weekly_allocations.csv").open(
+                newline="",
+                encoding="utf-8",
+            ) as file:
+                weekly_columns = next(csv.reader(file))
+            self.assertIn("bid_rate_credits_per_100m3", weekly_columns)
+            self.assertIn("karma_balance_credits", weekly_columns)
+
+            with (Path(output) / "one_week_payoffs.csv").open(
+                newline="",
+                encoding="utf-8",
+            ) as file:
+                payoff_columns = next(csv.reader(file))
+            self.assertIn("bid_1_credits_per_100m3", payoff_columns)
+            self.assertIn("utility_su", payoff_columns)
+
+            with (Path(output) / "one_week_equilibria.csv").open(
+                newline="",
+                encoding="utf-8",
+            ) as file:
+                equilibrium_columns = next(csv.reader(file))
+            self.assertIn("lambda_su_per_credit", equilibrium_columns)
 
 
 if __name__ == "__main__":

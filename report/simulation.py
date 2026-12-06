@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import math
 import random
+from itertools import combinations
 
 
 ACRE_MM_M3 = 4.046856
@@ -242,11 +243,350 @@ def allocate_karma(
     return allocation, payments
 
 
+def canonical_partition(
+    partition: tuple[tuple[int, ...], ...],
+) -> tuple[tuple[int, ...], ...]:
+    return tuple(
+        sorted(
+            (tuple(sorted(group)) for group in partition),
+            key=lambda group: group[0],
+        )
+    )
+
+
+def all_partitions(
+    farmers: tuple[int, ...] = (1, 2, 3),
+) -> list[tuple[tuple[int, ...], ...]]:
+    """Enumerate all unique coalition structures for the supplied farmers."""
+    if not farmers:
+        return [()]
+    first, *rest = farmers
+    result = set()
+    for partition in all_partitions(tuple(rest)):
+        result.add(canonical_partition(((first,),) + partition))
+        for index, group in enumerate(partition):
+            expanded = (
+                partition[:index]
+                + (tuple(sorted((first,) + group)),)
+                + partition[index + 1 :]
+            )
+            result.add(canonical_partition(expanded))
+    return sorted(result)
+
+
+def aggregate_coalition_bid(
+    members: tuple[int, ...],
+    demands: list[float],
+    bids: list[float],
+) -> float:
+    """Aggregate member bid rates using demand as the weight."""
+    if len(members) == 1:
+        return bids[members[0]]
+    total_demand = sum(demands[farmer] for farmer in members)
+    if total_demand <= 0.0:
+        return 0.0
+    return sum(
+        demands[farmer] * bids[farmer]
+        for farmer in members
+    ) / total_demand
+
+
+def distribute_coalition_water(
+    members: tuple[int, ...],
+    water: float,
+    demands: list[float],
+    bids: list[float],
+) -> dict[int, float]:
+    """Split coalition water by d_i*b_i, re-sharing any demand-capped excess."""
+    allocations = {farmer: 0.0 for farmer in members}
+    if len(members) == 1:
+        farmer = members[0]
+        allocations[farmer] = min(
+            max(0.0, water),
+            max(0.0, demands[farmer]),
+        )
+        return allocations
+    remaining = min(
+        max(0.0, water),
+        sum(max(0.0, demands[farmer]) for farmer in members),
+    )
+    active = [
+        farmer for farmer in members
+        if demands[farmer] > 0.0
+    ]
+    while active and remaining > 1e-10:
+        weights = {
+            farmer: max(0.0, demands[farmer] * bids[farmer])
+            for farmer in active
+        }
+        if sum(weights.values()) <= 1e-10:
+            weights = {
+                farmer: max(0.0, demands[farmer])
+                for farmer in active
+            }
+        total_weight = sum(weights.values())
+        proposed = {
+            farmer: remaining * weights[farmer] / total_weight
+            for farmer in active
+        }
+        capped = [
+            farmer for farmer in active
+            if proposed[farmer]
+            >= demands[farmer] - allocations[farmer] - 1e-10
+        ]
+        if not capped:
+            for farmer in active:
+                allocations[farmer] += proposed[farmer]
+            remaining = 0.0
+            break
+        for farmer in capped:
+            amount = max(0.0, demands[farmer] - allocations[farmer])
+            allocations[farmer] += amount
+            remaining -= amount
+        active = [farmer for farmer in active if farmer not in capped]
+    return allocations
+
+
+def _allocate_partition(
+    partition: tuple[tuple[int, ...], ...],
+    demands: list[float],
+    balances: list[float],
+    bids: list[float],
+    supply: float,
+) -> list[dict]:
+    canonical = canonical_partition(partition)
+    group_demands = [
+        sum(demands[farmer] for farmer in group)
+        for group in canonical
+    ]
+    group_balances = [
+        max(0.0, sum(balances[farmer] for farmer in group))
+        for group in canonical
+    ]
+    group_bids = [
+        aggregate_coalition_bid(group, demands, bids)
+        for group in canonical
+    ]
+    water, payments = allocate_karma(
+        group_demands, group_balances, group_bids, supply
+    )
+    return [
+        {
+            "members": group,
+            "demand": group_demands[index],
+            "balance": group_balances[index],
+            "bid": group_bids[index],
+            "water": water[index],
+            "payment": payments[index],
+            "farmer_water": distribute_coalition_water(
+                group, water[index], demands, bids
+            ),
+        }
+        for index, group in enumerate(canonical)
+    ]
+
+
+def _partition_with_subset(
+    partition: tuple[tuple[int, ...], ...],
+    coalition: tuple[int, ...],
+    subset: tuple[int, ...],
+) -> tuple[tuple[int, ...], ...]:
+    remaining_members = tuple(
+        (farmer,) for farmer in coalition if farmer not in subset
+    )
+    groups = tuple(group for group in partition if group != coalition)
+    if subset:
+        groups += (subset,)
+    return canonical_partition(groups + remaining_members)
+
+
+def coalition_cost_game(
+    partition: tuple[tuple[int, ...], ...],
+    coalition: tuple[int, ...],
+    demands: list[float],
+    balances: list[float],
+    bids: list[float],
+    supply: float,
+) -> tuple[float, dict[tuple[int, ...], float]]:
+    """Return each subset's payment with the other coalitions held fixed."""
+    coalition = tuple(sorted(coalition))
+    canonical = canonical_partition(partition)
+    actual = _allocate_partition(canonical, demands, balances, bids, supply)
+    actual_payment = next(
+        row["payment"] for row in actual
+        if row["members"] == coalition
+    )
+    costs = {(): 0.0}
+    for size in range(1, len(coalition) + 1):
+        for subset in combinations(coalition, size):
+            if subset == coalition:
+                costs[subset] = actual_payment
+                continue
+            candidate_partition = _partition_with_subset(
+                canonical, coalition, subset
+            )
+            outcome = _allocate_partition(
+                candidate_partition, demands, balances, bids, supply
+            )
+            costs[subset] = next(
+                row["payment"] for row in outcome
+                if row["members"] == subset
+            )
+
+    return actual_payment, costs
+
+
+def shapley_cost_shares(
+    coalition: tuple[int, ...],
+    costs: dict[tuple[int, ...], float],
+) -> dict[int, float]:
+    """Allocate a coalition's payment by Shapley marginal cost."""
+    shares = {}
+    member_count = len(coalition)
+    factorial_count = math.factorial(member_count)
+    for farmer in coalition:
+        others = tuple(member for member in coalition if member != farmer)
+        share = 0.0
+        for size in range(member_count):
+            for subset in combinations(others, size):
+                joined = tuple(sorted(subset + (farmer,)))
+                weight = (
+                    math.factorial(size)
+                    * math.factorial(member_count - size - 1)
+                    / factorial_count
+                )
+                share += weight * (costs[joined] - costs[subset])
+        shares[farmer] = share
+    return shares
+
+
+def cap_mcu_cost_shares(
+    coalition: tuple[int, ...],
+    raw_shares: dict[int, float],
+    balances: list[float],
+    actual_payment: float,
+) -> dict[int, float]:
+    """Cap MCU charges at balances and reassign the remaining pooled cost."""
+    if len(coalition) == 1:
+        farmer = coalition[0]
+        if actual_payment > balances[farmer] + 1e-7:
+            raise AssertionError("MCU cost exceeds individual spendable Karma")
+        return {farmer: actual_payment}
+    shares = {farmer: 0.0 for farmer in coalition}
+    remaining = max(0.0, actual_payment)
+    active = [
+        farmer for farmer in coalition
+        if balances[farmer] > 1e-10
+    ]
+    while active and remaining > 1e-10:
+        weights = {
+            farmer: max(0.0, raw_shares[farmer])
+            for farmer in active
+        }
+        if sum(weights.values()) <= 1e-10:
+            weights = {
+                farmer: max(0.0, balances[farmer] - shares[farmer])
+                for farmer in active
+            }
+        total_weight = sum(weights.values())
+        proposed = {
+            farmer: remaining * weights[farmer] / total_weight
+            for farmer in active
+        }
+        capped = [
+            farmer for farmer in active
+            if proposed[farmer]
+            >= balances[farmer] - shares[farmer] - 1e-10
+        ]
+        if not capped:
+            for farmer in active:
+                shares[farmer] += proposed[farmer]
+            remaining = 0.0
+            break
+        for farmer in capped:
+            capacity = max(0.0, balances[farmer] - shares[farmer])
+            shares[farmer] += capacity
+            remaining -= capacity
+        active = [farmer for farmer in active if farmer not in capped]
+    if remaining > 1e-7:
+        raise AssertionError("MCU cost exceeds pooled spendable Karma")
+    return shares
+
+
+def allocate_coalition_karma(
+    partition: tuple[tuple[int, ...], ...],
+    demands: list[float],
+    balances: list[float],
+    bids: list[float],
+    supply: float,
+    cost_method: str = "shapley",
+) -> tuple[list[float], list[float], list[dict]]:
+    """Allocate coalition water and attribute its Karma cost."""
+    if cost_method not in {"shapley", "mcu"}:
+        raise ValueError("cost_method must be shapley or mcu")
+    canonical = canonical_partition(partition)
+    expected_farmers = list(range(len(demands)))
+    if sorted(farmer for group in canonical for farmer in group) != expected_farmers:
+        raise ValueError("partition must contain each farmer exactly once")
+    if not (len(demands) == len(balances) == len(bids)):
+        raise ValueError("demands, balances, and bids must have equal lengths")
+
+    groups = _allocate_partition(canonical, demands, balances, bids, supply)
+    allocations = [0.0] * len(demands)
+    cost_shares = [0.0] * len(demands)
+    for group in groups:
+        allocations_by_farmer = group["farmer_water"]
+        for farmer, amount in allocations_by_farmer.items():
+            allocations[farmer] = amount
+        actual_payment, cost_game = coalition_cost_game(
+            canonical,
+            group["members"],
+            demands,
+            balances,
+            bids,
+            supply,
+        )
+        if not math.isclose(
+            actual_payment,
+            group["payment"],
+            abs_tol=1e-7,
+        ):
+            raise AssertionError("cost game differs from actual coalition payment")
+        if cost_method == "shapley":
+            raw_shares = shapley_cost_shares(group["members"], cost_game)
+            shares = raw_shares.copy()
+        else:
+            members = group["members"]
+            raw_shares = {
+                farmer: actual_payment
+                - cost_game[
+                    tuple(member for member in members if member != farmer)
+                ]
+                for farmer in members
+            }
+            shares = cap_mcu_cost_shares(
+                members,
+                raw_shares,
+                balances,
+                actual_payment,
+            )
+        if not math.isclose(sum(shares.values()), actual_payment, abs_tol=1e-7):
+            raise AssertionError("cost shares do not sum to coalition payment")
+        for farmer, amount in shares.items():
+            cost_shares[farmer] = amount
+        group["raw_cost_shares"] = raw_shares
+        group["cost_shares"] = shares
+        group["cost_game"] = cost_game
+        group["cost_allocation_method"] = cost_method
+    return allocations, cost_shares, groups
+
+
 def redistribute(
     balances: list[float],
     payments: list[float],
     needs: list[float],
     mode: str,
+    clamp_balances: bool = True,
 ) -> list[float]:
     pool = sum(payments)
     if mode == "uniform":
@@ -259,36 +599,75 @@ def redistribute(
             rewards = [pool / len(balances)] * len(balances)
     else:
         raise ValueError(f"Unknown redistribution mode: {mode}")
-    return [
-        max(0.0, balance - payment + reward)
+    updated = [
+        balance - payment + reward
         for balance, payment, reward in zip(balances, payments, rewards)
     ]
+    return [max(0.0, balance) for balance in updated] if clamp_balances else updated
 
 
-def _validate_scenario(scenario: Scenario) -> None:
+def _validate_scenario(
+    scenario: Scenario,
+    farm_count: int,
+    initial_moisture: tuple[float, ...],
+) -> None:
     if scenario.canal_supply_mm_week < 0 or scenario.pump_cap_mm_week < 0:
         raise ValueError("supply and pumping cap must be non-negative")
-    if len(scenario.soil_limits) != len(FARM_AREAS_ACRES):
+    if len(scenario.soil_limits) != farm_count:
         raise ValueError("one soil-limit pair is required per farm")
-    for (wilting, field_capacity), initial in zip(scenario.soil_limits, INITIAL_MOISTURE):
+    if len(initial_moisture) != farm_count:
+        raise ValueError("one initial soil-moisture value is required per farm")
+    for (wilting, field_capacity), initial in zip(
+        scenario.soil_limits,
+        initial_moisture,
+    ):
         if not 0.0 < wilting < initial < field_capacity < 1.0:
             raise ValueError("soil limits must bracket initial moisture")
     if scenario.redistribution not in {"uniform", "verified_need"}:
         raise ValueError("redistribution must be uniform or verified_need")
 
 
-def simulate(scenario: Scenario, policy: str) -> RunResult:
+def simulate(
+    scenario: Scenario,
+    policy: str,
+    coalition_partition: tuple[tuple[int, ...], ...] | None = None,
+    coalition_cost_method: str = "shapley",
+    farm_areas_acres: tuple[float, ...] = FARM_AREAS_ACRES,
+    initial_moisture: tuple[float, ...] = INITIAL_MOISTURE,
+) -> RunResult:
     """Run one policy/scenario for 147 daily steps and 21 weekly turns."""
-    _validate_scenario(scenario)
-    if policy not in {"warabandi", "vcg", "karma"}:
-        raise ValueError("policy must be warabandi, vcg, or karma")
+    if not farm_areas_acres or any(area <= 0.0 for area in farm_areas_acres):
+        raise ValueError("farm areas must be positive and non-empty")
+    areas = list(farm_areas_acres)
+    _validate_scenario(scenario, len(areas), initial_moisture)
+    if policy not in {"warabandi", "vcg", "karma", "coalition_karma"}:
+        raise ValueError(
+            "policy must be warabandi, vcg, karma, or coalition_karma"
+        )
+    if policy == "coalition_karma":
+        if coalition_cost_method not in {"shapley", "mcu"}:
+            raise ValueError("coalition_cost_method must be shapley or mcu")
+        if coalition_partition is None:
+            raise ValueError("coalition_karma requires a coalition partition")
+        coalition_partition = canonical_partition(coalition_partition)
+        if sorted(
+            farmer
+            for group in coalition_partition
+            for farmer in group
+        ) != list(range(len(areas))):
+            raise ValueError("partition must contain each farmer exactly once")
+    elif coalition_partition is not None:
+        raise ValueError("coalition_partition is only valid for coalition_karma")
+    elif coalition_cost_method != "shapley":
+        raise ValueError(
+            "coalition_cost_method is only valid for coalition_karma"
+        )
 
     rainfall, etc = make_weather()
-    areas = list(FARM_AREAS_ACRES)
     soil_limits = list(scenario.soil_limits)
     depletions = [
         (field_capacity - initial) * 1000.0
-        for (_, field_capacity), initial in zip(soil_limits, INITIAL_MOISTURE)
+        for (_, field_capacity), initial in zip(soil_limits, initial_moisture)
     ]
     available = [
         (field_capacity - wilting) * 1000.0
@@ -316,10 +695,12 @@ def simulate(scenario: Scenario, policy: str) -> RunResult:
     for day in range(DAYS_PER_SEASON):
         allocated = [0.0] * len(areas)
         payments = [0.0] * len(areas)
+        rewards = [0.0] * len(areas)
         pumped = [0.0] * len(areas)
         demand = [0.0] * len(areas)
         bid_rates = [0.0] * len(areas)
         balances_before = balances.copy()
+        coalition_details_by_farmer = {}
         turn = day % TURN_INTERVAL_DAYS == 0
 
         if turn:
@@ -333,6 +714,8 @@ def simulate(scenario: Scenario, policy: str) -> RunResult:
             ]
             if policy == "karma":
                 bid_rates = urgency_values.copy()
+            elif policy == "coalition_karma":
+                bid_rates = urgency_values.copy()
             if policy == "warabandi":
                 total_area = sum(areas)
                 allocated = [
@@ -343,6 +726,22 @@ def simulate(scenario: Scenario, policy: str) -> RunResult:
                 allocated, payments = allocate_vcg(
                     demand, pump_caps, urgency_values, turn_supply
                 )
+            elif policy == "coalition_karma":
+                if coalition_partition is None:
+                    raise AssertionError(
+                        "coalition partition is missing during allocation"
+                    )
+                allocated, payments, coalition_groups = allocate_coalition_karma(
+                    coalition_partition,
+                    demand,
+                    balances,
+                    urgency_values,
+                    turn_supply,
+                    coalition_cost_method,
+                )
+                for group in coalition_groups:
+                    for farmer in group["members"]:
+                        coalition_details_by_farmer[farmer] = group
             else:
                 allocated, payments = allocate_karma(
                     demand, balances, urgency_values, turn_supply
@@ -354,18 +753,30 @@ def simulate(scenario: Scenario, policy: str) -> RunResult:
             ]
             if policy == "vcg":
                 auction_total += sum(payments)
-            elif policy == "karma":
+            elif policy in {"karma", "coalition_karma"}:
                 karma_payment_total += sum(payments)
             groundwater_total += sum(pumped)
 
-            if policy == "karma":
+            if policy in {"karma", "coalition_karma"}:
                 needs = [
                     max(0.0, need - surface - ground)
                     for need, surface, ground in zip(demand, allocated, pumped)
                 ]
+                balances_after_cost = [
+                    balance - payment
+                    for balance, payment in zip(balances, payments)
+                ]
                 balances = redistribute(
-                    balances, payments, needs, scenario.redistribution
+                    balances,
+                    payments,
+                    needs,
+                    scenario.redistribution,
+                    clamp_balances=policy != "coalition_karma",
                 )
+                rewards = [
+                    balance - after_cost
+                    for balance, after_cost in zip(balances, balances_after_cost)
+                ]
 
         daily_rain = rainfall[day]
         for farm in range(len(areas)):
@@ -423,7 +834,7 @@ def simulate(scenario: Scenario, policy: str) -> RunResult:
 
         if turn:
             for farm in range(len(areas)):
-                weekly_rows.append({
+                row = {
                     "scenario": scenario.name,
                     "policy": policy,
                     "turn": day // TURN_INTERVAL_DAYS + 1,
@@ -440,9 +851,37 @@ def simulate(scenario: Scenario, policy: str) -> RunResult:
                     "bid_rate": bid_rates[farm],
                     "karma_before": balances_before[farm],
                     "auction_payment_su": payments[farm] if policy == "vcg" else 0.0,
-                    "karma_payment_credits": payments[farm] if policy == "karma" else 0.0,
+                    "karma_payment_credits": (
+                        payments[farm]
+                        if policy in {"karma", "coalition_karma"}
+                        else 0.0
+                    ),
+                    "karma_reward_credits": rewards[farm],
                     "karma_balance": balances[farm],
-                })
+                }
+                if policy == "coalition_karma":
+                    group = coalition_details_by_farmer[farm]
+                    row.update({
+                        "coalition": "+".join(
+                            str(member + 1) for member in group["members"]
+                        ),
+                        "coalition_bid_rate": group["bid"],
+                        "coalition_demand_m3": group["demand"],
+                        "coalition_karma_before": group["balance"],
+                        "coalition_water_m3": group["water"],
+                        "coalition_payment_credits": group["payment"],
+                        "cost_allocation_method": group[
+                            "cost_allocation_method"
+                        ],
+                        "raw_cost_share_credits": group[
+                            "raw_cost_shares"
+                        ][farm],
+                        "allocated_cost_share_credits": payments[farm],
+                        "coalition_karma_after": sum(
+                            balances[member] for member in group["members"]
+                        ),
+                    })
+                weekly_rows.append(row)
 
     farm_yields = tuple(
         max(
@@ -480,7 +919,7 @@ def simulate(scenario: Scenario, policy: str) -> RunResult:
 
 def validate_run(result: RunResult, initial_karma: float = INITIAL_KARMA) -> None:
     """Check canal, pumping, and conservation invariants in one simulation."""
-    if len(result.weekly_rows) != TURNS_PER_SEASON * len(FARM_AREAS_ACRES):
+    if len(result.weekly_rows) != TURNS_PER_SEASON * len(result.farm_yields):
         raise AssertionError("unexpected number of weekly allocation records")
     balances_by_turn: dict[int, list[float]] = {}
     rows_by_turn: dict[int, list[dict[str, float | int | str]]] = {}
@@ -511,6 +950,10 @@ def validate_run(result: RunResult, initial_karma: float = INITIAL_KARMA) -> Non
             balances_by_turn.setdefault(turn, []).append(
                 float(row["karma_balance"])
             )
+        elif result.policy == "coalition_karma":
+            balances_by_turn.setdefault(turn, []).append(
+                float(row["karma_balance"])
+            )
     for rows in rows_by_turn.values():
         canal_total = sum(float(row["canal_m3"]) for row in rows)
         supply = float(rows[0]["canal_supply_m3"])
@@ -518,8 +961,74 @@ def validate_run(result: RunResult, initial_karma: float = INITIAL_KARMA) -> Non
             raise AssertionError("canal allocation exceeds available supply")
     if result.policy == "karma":
         for balances in balances_by_turn.values():
-            if not math.isclose(sum(balances), initial_karma * 3, abs_tol=1e-7):
+            if not math.isclose(
+                sum(balances),
+                initial_karma * len(result.farm_yields),
+                abs_tol=1e-7,
+            ):
                 raise AssertionError("Karma balances are not conserved")
+    elif result.policy == "coalition_karma":
+        cumulative_cost = 0.0
+        cumulative_rewards = 0.0
+        for turn, rows in sorted(rows_by_turn.items()):
+            coalitions = {}
+            for row in rows:
+                label = str(row["coalition"])
+                coalitions.setdefault(label, []).append(row)
+            for members in coalitions.values():
+                first = members[0]
+                payment = float(first["coalition_payment_credits"])
+                balance = float(first["coalition_karma_before"])
+                balance_after = float(first["coalition_karma_after"])
+                if payment > balance + 1e-7:
+                    raise AssertionError("coalition payment exceeds pooled Karma")
+                if balance_after < -1e-7:
+                    raise AssertionError("coalition pooled Karma became negative")
+                shares = sum(
+                    float(member["allocated_cost_share_credits"])
+                    for member in members
+                )
+                if not math.isclose(shares, payment, abs_tol=1e-7):
+                    raise AssertionError("cost shares do not sum to payment")
+                if str(first["cost_allocation_method"]) == "mcu":
+                    if any(
+                        float(member["allocated_cost_share_credits"])
+                        > float(member["karma_before"]) + 1e-7
+                        or float(member["karma_balance"]) < -1e-7
+                        for member in members
+                    ):
+                        raise AssertionError(
+                            "MCU cost share exceeds an individual Karma balance"
+                        )
+                cumulative_cost += payment
+            turn_rewards = sum(
+                float(row["karma_reward_credits"])
+                for row in rows
+            )
+            cumulative_rewards += turn_rewards
+            if not math.isclose(
+                turn_rewards,
+                sum(
+                    float(members[0]["coalition_payment_credits"])
+                    for members in coalitions.values()
+                ),
+                abs_tol=1e-7,
+            ):
+                raise AssertionError("Karma redistribution does not return the pool")
+            if not math.isclose(
+                sum(balances_by_turn[turn]),
+                initial_karma * len(result.farm_yields)
+                - cumulative_cost
+                + cumulative_rewards,
+                abs_tol=1e-7,
+            ):
+                raise AssertionError("coalition Karma cost accounting does not balance")
+            if not math.isclose(
+                sum(balances_by_turn[turn]),
+                initial_karma * len(result.farm_yields),
+                abs_tol=1e-7,
+            ):
+                raise AssertionError("coalition Karma pool is not conserved")
 
 
 def reported_scenarios() -> list[Scenario]:

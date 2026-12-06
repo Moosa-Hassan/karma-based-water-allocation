@@ -10,19 +10,52 @@ from .equilibrium import enumerate_game
 from .simulation import all_reported_runs
 
 
+CSV_COLUMN_UNITS = {
+    "mean_yield": "mean_yield_fraction",
+    "minimum_yield": "minimum_yield_fraction",
+    "welfare": "welfare_su",
+    "social_cost": "social_cost_su",
+    "auction_payments": "auction_payments_su",
+    "farm_1_yield": "farm_1_yield_fraction",
+    "farm_2_yield": "farm_2_yield_fraction",
+    "farm_3_yield": "farm_3_yield_fraction",
+    "soil_moisture": "soil_moisture_m3_per_m3",
+    "karma_balance": "karma_balance_credits",
+    "karma_before": "karma_before_credits",
+    "bid_rate": "bid_rate_credits_per_100m3",
+    "coalition_bid_rate": "coalition_bid_rate_credits_per_100m3",
+    "coalition_karma_before": "coalition_karma_before_credits",
+    "coalition_karma_after": "coalition_karma_after_credits",
+    "lambda": "lambda_su_per_credit",
+    "bid_1": "bid_1_credits_per_100m3",
+    "bid_2": "bid_2_credits_per_100m3",
+    "bid_3": "bid_3_credits_per_100m3",
+    "heuristic_bid_1": "heuristic_bid_1_credits_per_100m3",
+    "heuristic_bid_2": "heuristic_bid_2_credits_per_100m3",
+    "heuristic_bid_3": "heuristic_bid_3_credits_per_100m3",
+}
+
+
 def _write_csv(path: Path, rows: list[dict]) -> None:
     if not rows:
         return
+    labeled_rows = [
+        {
+            CSV_COLUMN_UNITS.get(column, column): value
+            for column, value in row.items()
+        }
+        for row in rows
+    ]
     with path.open("w", newline="", encoding="utf-8") as file:
-        writer = csv.DictWriter(file, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(file, fieldnames=list(labeled_rows[0]))
         writer.writeheader()
-        writer.writerows(rows)
+        writer.writerows(labeled_rows)
 
 
 def _print_seasonal_table(rows: list[dict[str, float | int | str]]) -> None:
     print("Seasonal results (reconstructed weather; yields in percent)")
     print(
-        f"{'Scenario':<22} {'Policy':<12} {'Pumped m3':>11} "
+        f"{'Scenario':<22} {'Policy':<12} {'Groundwater m3':>15} "
         f"{'Mean %':>9} {'Min %':>9} {'Welfare SU':>12} "
         f"{'Cost SU':>11} {'Auction SU':>12}"
     )
@@ -67,8 +100,8 @@ def run(output_dir: Path | None = None) -> list[dict]:
     _print_seasonal_table(summary)
     print("\nOne-week bid-game enumeration")
     print(
-        f"{'Lambda':>8} {'Equilibria':>12} {'Farm 1 gain':>14} "
-        f"{'Farm 2 gain':>14} {'Farm 3 gain':>14}"
+        f"{'Lambda SU/credit':>17} {'Equilibria':>12} {'Farm 1 gain SU':>16} "
+        f"{'Farm 2 gain SU':>16} {'Farm 3 gain SU':>16}"
     )
     for row in equilibrium_rows:
         print(

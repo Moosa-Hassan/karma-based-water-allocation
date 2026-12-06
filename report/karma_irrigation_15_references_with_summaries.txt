@@ -1,0 +1,141 @@
+LITERATURE REVIEW: KARMA-BASED AND COOPERATIVE IRRIGATION-WATER ALLOCATION
+15 REFERENCES WITH CITATIONS, LINKS, AND SUMMARIES
+
+Scope
+This list brings together 15 sources relevant to a Karma-based mechanism for irrigation-water allocation and its possible extension using coalitional game theory. The five foundational references are [1]–[5]. The remaining references cover cooperative water allocation, coalition formation and surplus sharing, irrigation institutions, and farmers’ valuation of water.
+
+Important distinction
+Not all of these papers propose a direct mechanism for allocating scarce irrigation water among individual farmers. Some address basin-level cooperation, sharing the economic gains from water transfers, irrigation infrastructure costs, collective action, or farmer behaviour. Their relevance to this project is explained in each summary.
+
+======================================================================
+FOUNDATIONAL REFERENCES
+======================================================================
+
+[1] W. Hassan, T. Manzoor, H. Jaleel, and A. Muhammad, “Demand-based water allocation in irrigation systems using mechanism design: A case study from Pakistan,” Agricultural Water Management, vol. 256, Art. no. 107075, 2021.
+
+Link: https://doi.org/10.1016/j.agwat.2021.107075
+
+Summary:
+This paper applies mechanism-design ideas to demand-based irrigation-water allocation in Pakistan. It is a central reference for modelling farmers as strategic agents who express their demand for water and for studying how an allocation rule can improve the use of a limited water supply. It provides the mechanism-design foundation for comparing a Karma-based allocation system with demand-based or market-style allocation approaches. Its setting is directly relevant to irrigation in Pakistan.
+
+[2] W. Hassan, T. Manzoor, and A. Muhammad, “Improving equity in demand-driven irrigation systems through a rights-preserving water allocation mechanism,” Agricultural Water Management, vol. 287, Art. no. 108443, 2023.
+
+Link: https://doi.org/10.1016/j.agwat.2023.108443
+
+Summary:
+This paper studies how equity can be improved in demand-driven irrigation while preserving existing water rights. It is useful for distinguishing efficiency from fairness: an allocation can increase aggregate benefits while disadvantaging particular farmers or violating established rights. For the Karma project, it provides a relevant benchmark for evaluating whether credit-based prioritisation and coalition formation preserve equitable access rather than focusing only on total welfare.
+
+[3] E. Elokda, S. Bolognani, A. Censi, F. Dörfler, and E. Frazzoli, “A self-contained karma economy for the dynamic allocation of common resources,” Dynamic Games and Applications, vol. 14, pp. 578–610, 2024.
+
+Link: https://doi.org/10.1007/s13235-023-00503-0
+
+Summary:
+This paper develops a Karma economy for dynamically allocating shared or common resources. Participants use Karma as a non-monetary accounting mechanism to express priority, and the system updates balances over repeated allocation rounds. It is the key theoretical foundation for using Karma in irrigation: it motivates studying how credits can coordinate demand over time without requiring direct monetary payments. It also provides a basis for examining long-run balance dynamics and whether the mechanism remains self-contained.
+
+[4] R. G. Allen, L. S. Pereira, D. Raes, and M. Smith, Crop Evapotranspiration: Guidelines for Computing Crop Water Requirements. Rome, Italy: FAO, Irrigation and Drainage Paper 56, 1998, ch. 8.
+
+Link: https://www.fao.org/4/x0490e/x0490e00.htm
+
+Summary:
+FAO-56 provides standard methods for estimating crop evapotranspiration and crop-water requirements. It supplies the agricultural modelling background needed to translate water supplied to a farm into crop-water satisfaction or demand. In a simulation, this kind of crop-water model can help define farmer demand and estimate the effect of water shortages. It is an agronomic reference rather than a game-theoretic allocation mechanism.
+
+[5] J. Doorenbos and A. H. Kassam, Yield Response to Water. Rome, Italy: FAO, Irrigation and Drainage Paper 33, 1979.
+
+Link: https://www.fao.org/4/x5560e/x5560e00.htm
+
+Summary:
+This FAO publication explains how crop yield responds to water availability and water deficits. It is useful for converting the amount of irrigation water allocated to a farmer into an estimate of crop yield or economic benefit. In the Karma model, it can support the utility or welfare function used to evaluate allocation outcomes. Like [4], it provides the agricultural production foundation, not the allocation mechanism itself.
+
+======================================================================
+ADDITIONAL REFERENCES
+======================================================================
+
+[6] L. Z. Wang, L. Fang, and K. W. Hipel, “Water resources allocation: A cooperative game theoretic approach,” Journal of Environmental Informatics, vol. 2, no. 2, pp. 11–22, 2003.
+
+Link: https://doi.org/10.3808/jei.200300019
+Article page: https://www.jeionline.org/index.php?journal=mys&op=view&page=article&path%5B%5D=200300019
+PDF: https://jeionline.org/index.php?journal=mys&op=download&page=article&path%5B%5D=200300019&path%5B%5D=pdf_264
+
+Summary:
+This paper presents a cooperative-game approach to water-resource allocation. Its framework separates the assignment of initial water rights from subsequent cooperation or water transfers that can improve overall efficiency. Cooperative-game solution concepts, including the Shapley value and nucleolus, are used to distribute the gains from cooperation. It is particularly relevant to a coalition-based Karma extension because it shows how to evaluate cooperation and share the resulting surplus. An important distinction is that the Shapley value is used to distribute cooperative gains; it is not itself a rule for physically allocating each unit of irrigation water.
+
+[7] J. Márkus, M. Pintér, and A. Radványi, “The Shapley value for airport and irrigation games,” Central European Journal of Operations Research, 2026.
+
+Link: https://doi.org/10.1007/s10100-026-01039-5
+
+Summary:
+This paper studies Shapley-value allocation in airport and irrigation games. Irrigation games in this context concern cost allocation on a shared network or infrastructure, represented through a rooted-tree structure. The Shapley value is used to assign shared costs according to participants’ contributions. It is relevant when considering how farmers should share the costs of common irrigation infrastructure. However, it should not be treated as a direct model of allocating scarce water volumes among farmers.
+
+[8] S. Hone, L. Crase, M. Burton, B. Cooper, V. P. Gandhi, M. Ashfaq, B. Lashari, and B. Ahmad, “Farmer cooperation in participatory irrigation in South Asia: Insights from game theory,” Water, vol. 12, no. 5, Art. no. 1329, 2020.
+
+Link: https://doi.org/10.3390/w12051329
+
+Summary:
+This paper uses game-theoretic reasoning to examine farmer cooperation in participatory irrigation in South Asia. It considers how institutional arrangements and incentives, including the way irrigation fees are collected and retained locally, can affect farmers’ willingness to contribute to collective irrigation management. It is useful for motivating the behavioural and institutional side of coalition formation: farmers may cooperate not only because of the amount of water they receive, but also because of how the rules distribute costs and benefits. It is not primarily a computational water-allocation mechanism.
+
+[9] A. Javaid and T. Falk, “Incorporating local institutions in irrigation experiments: Evidence from rural communities in Pakistan,” Ecology and Society, vol. 20, no. 2, 2015.
+
+Link: https://www.jstor.org/stable/26270194
+Repository record: https://dlc.dlib.indiana.edu/dlc/items/9bc6c914-af93-4f36-a51a-b4cffc8ca7cc
+
+Summary:
+This study uses irrigation experiments in rural Pakistan to examine the role of local institutions in managing a common-pool resource. It considers how farmers behave under different institutional conditions and how local rules and cooperation influence resource-use outcomes. The study is useful evidence that farmer behaviour cannot be captured by allocation mathematics alone: communication, norms, and existing institutions can affect whether collective arrangements work. It provides contextual and experimental support for investigating coalition formation among farmers.
+
+[10] A. Nagrah, A. M. Chaudhry, and M. Giordano, “Collective action in decentralized irrigation systems: Evidence from Pakistan,” World Development, vol. 87, pp. 282–298, 2016.
+
+Link: https://doi.org/10.1016/j.worlddev.2016.02.003
+
+Summary:
+This paper examines collective action in decentralized irrigation systems in Pakistan. It is relevant to understanding how farmers organize and cooperate in the management of shared irrigation resources, and what institutional or social conditions support that cooperation. For a coalition-based Karma mechanism, it provides context for why farmers might form groups and why the success of those groups may depend on more than their combined bidding credits. It is an institutional and empirical study rather than a formal Karma or water-allocation algorithm.
+
+[11] H. G. Jacoby, G. Mansuri, and F. Fatima, “Decentralizing corruption: Irrigation reform in Pakistan,” Journal of Public Economics, vol. 203, Art. no. 104499, 2021.
+
+Link: https://doi.org/10.1016/j.jpubeco.2021.104499
+
+Summary:
+This paper studies the effects of decentralization and local control in irrigation reform in Pakistan, including the risks of corruption and unequal access. It is important because it cautions against assuming that collective or locally managed arrangements automatically produce fair outcomes. In a coalition-based allocation mechanism, powerful or strategically positioned farmers might capture disproportionate benefits. The paper therefore motivates measuring individual-level fairness, upstream/downstream differences, and the possibility that coalitions disadvantage non-members or weaker members.
+
+[12] M. S. Khorshidi, M. R. Nikoo, G. Al-Rawas, N. Bahrami, M. Al-Wardy, N. Talebbeydokhti, and A. H. Gandomi, “Integrating agent-based modeling and game theory for optimal water resource allocation within complex hierarchical systems,” Journal of Cleaner Production, vol. 482, Art. no. 144164, 2024.
+
+Link: https://doi.org/10.1016/j.jclepro.2024.144164
+
+Summary:
+This paper combines agent-based modelling with game theory to study water allocation in a complex, hierarchical water-resource system. It considers cooperation among agents and uses cooperative-game solution concepts such as the Shapley value and least-core-related approaches to examine how benefits can be distributed. Its use of partial cooperation is especially relevant: not every participant needs to join one grand coalition, and different groups may cooperate within a larger system. It offers a useful modelling precedent for testing different coalition structures and comparing their performance over repeated or multi-period simulations.
+
+[13] K. Zhang, H. Lu, and B. Wang, “Benefit distribution mechanism of a cooperative alliance for basin water resources from the perspective of cooperative game theory,” Sustainability, vol. 16, no. 16, Art. no. 6729, 2024.
+
+Link: https://doi.org/10.3390/su16166729
+
+Summary:
+This paper studies how benefits from cooperation in basin-level water-resource management can be distributed among members of a cooperative alliance. It considers coalition structures and cooperative-game approaches, including the Shapley value and core- or least-core-based concepts. It is useful for designing the benefit-sharing stage of a coalition-based Karma system: after a group cooperates and creates a surplus, the model needs a rule for distributing that surplus among its members. Its scale is a water basin and cooperative alliance, rather than individual farmers competing for water in one irrigation channel.
+
+[14] J. Jin and X. Fang, “Evaluation of economic scenarios of water allocation using game theory,” Water Supply, vol. 23, no. 8, pp. 3253–3261, 2023.
+
+Link: https://doi.org/10.2166/ws.2023.156
+
+Summary:
+This paper evaluates water-allocation scenarios using game theory, including cooperative solution concepts such as the core, Shapley value, and nucleolus. It considers economic aspects of water allocation in an irrigation-network context, including crop-related factors and water savings. It is relevant to comparing alternative cooperative allocation outcomes and benefit-distribution rules. It can help inform how to evaluate the economic gains from cooperation, although its model should not be assumed to be identical to a Karma-credit mechanism.
+
+[15] M. Gáfaro and C. Mantilla, “Water valuation in incentivized bargaining games,” Water Resources and Economics, vol. 50, Art. no. 100259, 2025.
+
+Link: https://doi.org/10.1016/j.wre.2025.100259
+
+Summary:
+This paper uses incentivized bargaining games with farmers to study how they value access to irrigation water relative to its cost. Its experimental approach provides evidence about farmers’ willingness to pay and the value they place on water access. It is relevant to the behavioural assumptions behind bidding and utility functions in a Karma-based system: farmers’ bids and decisions may reflect the economic value of water, not simply their physical demand. It is not a coalition-formation paper, but it can inform how farmer preferences and valuations are represented.
+
+======================================================================
+HOW THE REFERENCES FIT TOGETHER
+======================================================================
+
+- Karma mechanism and repeated allocation: [3].
+- Demand-based mechanism design and irrigation allocation in Pakistan: [1], [2].
+- Crop-water demand and yield response: [4], [5].
+- Cooperative water allocation and sharing gains: [6], [12], [13], [14].
+- Shapley-value allocation for shared irrigation infrastructure costs: [7].
+- Farmer cooperation, local institutions, and collective action: [8], [9], [10], [11].
+- Farmer valuation of irrigation water and bargaining behaviour: [15].
+
+For the proposed coalition-based Karma model, the most directly useful theoretical combination is [3] for the Karma economy, [6], [12], [13], and [14] for cooperative water allocation and benefit sharing, and [1]–[2] for the irrigation mechanism-design setting. References [8]–[11] help motivate and critically assess whether farmer coalitions are institutionally plausible and fair. References [4]–[5] support the agricultural demand and yield components.
+
+Bibliographic note:
+The summaries above are concise literature-positioning notes, not substitutes for reading the full papers. Check the publisher record or the paper itself before using exact methodological details, page ranges, or quotations in a formal literature review.

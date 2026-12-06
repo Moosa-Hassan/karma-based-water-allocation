@@ -21,6 +21,75 @@ of the three continuation values, prints summaries, and writes:
 Use `--no-csv` to print without writing files, or `--output-dir PATH` to choose
 another output directory.
 
+## Units in calculations and outputs
+
+The physical conversion is `1 acre-mm = 4.046856 m3`. Canal supply and pumping
+caps are gross volumes (`area * depth * 4.046856`); refill demand additionally
+divides by the 0.75 application efficiency. Thus 20 mm/week over 30 acres is
+2,428.11 m3/week. Seasonal CSV yields are fractions (`1.0` means 100%), while
+the terminal summary displays percentages. Welfare, social cost, VCG payments,
+and continuation values are in scenario units (SU); Karma balances, payments,
+and rewards are credits. Bid rates are credits per 100 m3, and continuation
+values are SU per credit. Soil moisture is volumetric water content (m3/m3).
+CSV column names include these units where applicable.
+
+## Coalition bidding: Shapley and MCU cost shares
+
+Run the coalition extension with:
+
+```powershell
+python -B -m report.coalition
+```
+
+It uses the report's three farmers, original weekly demands, urgency bids,
+Karma balances, and allocation routine. For each of the five possible
+partitions, members pool their Karma and use a demand-weighted bid rate
+`sum(d_i * b_i) / sum(d_i)`. The existing paid-quota-then-residual allocation
+is applied to coalitions. Each coalition then distributes its water
+proportionally to `d_i * b_i`; any share exceeding a member's demand is
+reallocated among the other members using the same weights.
+
+The coalition's Karma payment is allocated using two cost-sharing methods,
+reported in sequence:
+
+- **Shapley:** For each subset `T` of a coalition `S`, the cost `c(T)` is the
+  payment made by `T` when it bids as a group, members in `S - T` bid
+  independently, and other coalitions remain competitors. Shapley cost shares
+  sum to the coalition's actual payment. A share can be negative when joining
+  reduces the coalition's total charge; this is recorded as a credit.
+- **MCU:** Each member's raw marginal contribution is
+  `c(S) - c(S - {i})`. Raw values may be negative or fail to sum to the actual
+  coalition payment. Final MCU charges are therefore capped at each member's
+  available Karma; any remaining payment is reassigned among members with
+  Karma available, weighted by positive raw MCU values where possible and
+  otherwise by remaining balances. Final charges sum to the coalition payment
+  without making an individual balance negative.
+
+The existing report Karma redistribution is applied after cost-sharing.
+Therefore, the all-singleton partition reproduces the individual Karma model
+exactly under both methods. No Shapley benefit/reward allocation is applied.
+
+The runner covers baseline, scarce supply, 40 mm/week supply, heterogeneous
+soils, and the 15 mm/week pumping-cap scenarios. It prints an individual-Karma
+reference and all five coalition partitions for each scenario, with Shapley
+results before MCU results. Seasonal summaries and per-turn allocations,
+including raw marginal shares and final charged shares, are written to
+`report/coalition_outputs/`.
+
+After the three-farmer scenarios and partitions, `report.coalition` appends a
+10-farmer, baseline-only grand-coalition ablation, then a five-farmer
+baseline-only sweep of all 52 coalition partitions. Both use Shapley followed
+by MCU. The five-farmer sweep also includes an individual-Karma reference and
+reports yield, welfare, cost, groundwater, and Karma-spending differences
+relative to it. It also checks conservation by comparing the sum of Karma
+balances before turn 1 with the sum after turn 21 for every partition, reports
+the deviation, and summarizes status by cost method. The five- and ten-farmer
+profiles repeat the original 5/10/15-acre farm sizes and initial-moisture
+values cyclically, use baseline soil limits, and scale canal supply with total
+area. Results are appended to
+`coalition_results.csv`; per-farmer raw/final cost shares and allocations are
+included in `coalition_weekly_allocations.csv`.
+
 ## Implemented from the report
 
 - Three farms of 5, 10, and 15 acres; 147 daily steps and 21 turns, with turns
